@@ -38,6 +38,7 @@ Supports editing saves from the Windows port of Final Fantasy XIII-2
 * Chocobo racing stats for the currently registered chocobo as well as all-time stats  
 * Achievement progress editing for certain achievements that require more grinding  
 * Supports both encrypted saves and saves decrypted using an external tool (the game will only load encrypted saves)  
+* When using debug mode this offers (currently) the only way to **completely** decrypt or encrypt every part of the XIII-2 PC save  
 
 This editor uses code derived from https://github.com/Surihix/WhiteCryptTool to handle file encryption.
 
