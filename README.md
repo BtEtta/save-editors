@@ -18,8 +18,26 @@ Supports editing saves from the Windows port of Final Fantasy XIII
 * Party, and associated paradigms  
 * Individual character stats  
 * Inventory editing for all inventories (Items, Weapons, Accessories, Components, and Key Items)  
-* Datalog completion including enemy intel
-* Supports both encrypted saves, and saves decrypted using an external tool (the game will only load encrypted saves).  
+* Datalog completion including enemy intel  
+* Supports both encrypted saves and saves decrypted using an external tool (the game will only load encrypted saves)  
+
+This editor uses code derived from https://github.com/Surihix/WhiteCryptTool to handle file encryption.
+
+## Final Fantasy XIII-2
+### [Download (right-click --> Save link as…)](https://raw.githubusercontent.com/BtEtta/save-editors/refs/heads/main/ffxiii-2/ffxiii-2.html)
+**Licenced under GPL 3.0**  
+Supports editing saves from the Windows port of Final Fantasy XIII-2  
+* Individual character stats including their abilities  
+* Inventory editing for all inventories (Items, Weapons, Accessories, Components, Key Items, Specialty Items, Monster Crystals, Monster Materials, Adornments)  
+* Can attach extra abilities to many accessories utilising a previous unused feature left in the game from development  
+* Full stat and ability editing for monster crystals including support for many custom names not normally available in the game  
+* Fragments and Fragment Skills  
+* Datalog completion  
+* Bestiary completion  
+* Can "Mark all viewed" for Fragments and Datalog entries  
+* Chocobo racing stats for the currently registered chocobo as well as all-time stats  
+* Achievement progress editing for certain achievements that require more grinding  
+* Supports both encrypted saves and saves decrypted using an external tool (the game will only load encrypted saves)  
 
 This editor uses code derived from https://github.com/Surihix/WhiteCryptTool to handle file encryption.
 
