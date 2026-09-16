@@ -7,7 +7,7 @@ All these editors are designed as a single file for ease of portability.
 While I have made every effort to ensure that the edited files that result are valid save files that does not mean that the game will perform as expected in all situations e.g. giving yourself a key item earlier than would normally be possible.  
 I accept no responsibility if you lose progress as a result of using any of these editors.
 
-## Framework
+## Framework [Current version 2.0]
 This is the core code of the editor stripped of any game specific logic.  
 Used as a base for any new projects but not guaranteed to applicable to any older projects without significant work.
 
@@ -69,7 +69,7 @@ const debug = 0;
 ## Licence
 The Framework and all editors have the following licence unless otherwise noted.
 
-Copyright (c) 2025 Robin Zalek
+Copyright (c) 2026 Robin Zalek
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

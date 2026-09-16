@@ -1,17 +1,46 @@
 ﻿<!doctype html>
+<!-- Editor Framework v2.0 -->
 <html>
 	<head>
 		<title></title>
 		<style>
 /********* GLOBAL *********/
 :root {
-	color: #DDD;
-	background-color: #222;
+	--colour-text: #DDD;
+	--colour-text-inverse: #222;
+
+	--colour-border: #AAA;
+
+	--colour-background: #222;
+	--colour-background-box: #333;
+	--colour-background-popup: #555;
+
+	--colour-button: #444;
+	--colour-button-selected: #888;
+	--colour-button-highlight: #373;
+
+	--colour-header: rebeccapurple;
+	--colour-note: #DD9;
+	--colour-good: #3B3;
+	--colour-warning: #B33;
+	--colour-warning-box: #733;
+	--colour-tag: #3BB;
+	--colour-inverse-tag: #048;
+	--colour-invalid: red;
+
+	--colour-disabled-text: #888;
+	--colour-disabled-background:  rgb(85 51 51 / 0.5);
+
+	--colour-blur-background: rgb(102 51 153 / 0.1);
+
+	color: var(--colour-text);
+	background-color: var(--colour-background);
 	font-family: sans-serif;
-	font-size: 14px;
+	font-size: 11pt;
 	line-height: 1.2em;
 }
 
+header,
 #global,
 #selector,
 #editor,
@@ -25,331 +54,539 @@ header,
 #global,
 #page {
 	margin: 5px;
-	&:not(#page, #global) { padding: 5px; }
-	&:not(#page) { border: 1px solid #AAA; }
+	&:not(#page) { border: 1px solid var(--colour-border); }
 }
-header,
-#global,
-#editor > div { background-color: #333; }
+header, #global {
+	position: sticky;
+	/* top/bottom padding need to be 0 in #global for vertical separators to work properly */
+	padding: 0 5px;
+	background-color: var(--colour-background-box);
+	z-index: 50;
+	inset-block-start: 8px;
+	align-items: center;
 
-#log { margin-left: 20px; }
+	& > button,
+	& > label#fileInputButton {
+		margin: 8px 3px 8px 0;
+	}
+}
+
+a { color: inherit; }
 
 /********* EDITOR LAYOUT *********/
 #global {
 	align-items: center;
-	/* top/bottom padding need to be 0 in #global for vertical separators to work properly */
-	padding: 0 5px;
-}
-#global > button {
-	margin: 8px 3px 8px 0;
-}
-#global > span {
-	align-self: stretch;
-	padding: 5px 3px;
-}
-#global > span.group {
-	display: inline-flex;
-	column-gap: 6px;
-	align-items: center;
-	margin-left: 5px;
-	padding-left: 5px;
-	border-left: 1px solid #AAA;
+	/*
+	 * From <header>: position + borders + button-margins + button-borders + button-padding + button-content
+	 *                + margin
+	 */
+	inset-block-start: calc(8px + 2px + 16px + 2px + 4px + 1lh + 5px);
+
+	& > span {
+		align-self: stretch;
+		padding: 5px 3px;
+	}
+	& > span.group {
+		display: inline-flex;
+		column-gap: 6px;
+		align-items: center;
+		margin-left: 5px;
+		padding-left: 5px;
+		border-left: 1px solid var(--colour-border);
+	}
 }
 
-/* Defer spacing to element margins */
-.tight-spacing { gap: 0 !important; }
-/* align-items: start looks better for checkboxes + labels which is what this is intended for */
-#editor div.tight-spacing:has(input[type="checkbox"]) { align-items: start; }
 
 #selector {
 	justify-content: left;
 	gap: 3px 3px;
 	&.active { margin-bottom: 5px; }
-}
-/* Allow flexing on all addSubPageButton() buttons and on makeButton() buttons when there is only one */
-#selector > button,
-#selector > span:first-child:last-child { flex: auto; }
 
-#editor > div {
-	margin: 0 5px 5px 0;
-	padding: 8px;
-	border: 1px solid #AAA;
+	/* Allow flexing on all addSubPageButton() buttons and on makeButton() buttons when there is only one */
+	& > button,
+	& > span:first-child:last-child { flex: auto; }
 }
 
-#editor > div,
-#editor > div.group > div {
-	&.wrap {
-		margin: 0 -1px -1px 0;
-		border-right: 1px solid #AAA;
+
+#editor, #dialog {
+	& > div {
+		background-color: var(--colour-background-box);
+		margin: 0 5px 5px 0;
+		padding: 8px;
+		border: 1px solid var(--colour-border);
+	}
+
+	& > div,
+	& > div.group > div {
+		&.wrap {
+			margin: 0 -1px -1px 0;
+			border-right: 1px solid var(--colour-border);
+			& + break { margin-top: 5px; }
+		}
+		&.endWrap { margin-left: 5px; }
+
+		&.capped-height {
+			max-height: 25lh;
+			overflow-y: scroll;
+		}
+
+		&.info-box {
+			display: block;
+			max-width: 500px;
+		}
+	}
+
+	/* Assume two columns as the default grid */
+	/* Adding more classes each time you need more columns seems jank but it's the neatest way to line up headers with fields */
+	& > div:not(.group),
+	& > div.group > div {
+		display: grid;
+		align-items: center;
+		align-content: start;
+		gap: 6px 6px;
+		flex: none;
+		grid-template-columns: repeat(var(--columns-no-flex), max-content) 1fr;
+		--columns-no-flex: 1;
+
+		&.button-row {
+			display: flex;
+			& > button {
+				min-width: 100px;	
+			}
+		}
+	}
+
+	& div.gridOne   { --columns-no-flex: 0 }
+	& div.gridThree { --columns-no-flex: 2 }
+	& div.gridFour  { --columns-no-flex: 3 }
+	& div.gridFive  { --columns-no-flex: 4 }
+	& div.gridSix   { --columns-no-flex: 5 }
+
+	/* Defer spacing to element margins */
+	& .tight-spacing { gap: 0 !important; }
+	/* looks better for checkboxes labels, e.g. with <sup> */
+	div.tight-spacing:has(input[type="checkbox"]) { align-items: center; }
+
+	& .colRight {
+		justify-self: end;
+		text-align: right;
+	}
+
+	/* Establish containing block if needed */
+	& div:has(> .header + .header) { position: relative; }
+
+	& > div.group {
+		gap: 0;
+		padding: 0;
+		& > div { padding: 8px; }
+	}
+
+	& > div:has(.monospace) {
+		/* 2 * (padding: 8px; + border: 1px;) */
+		max-width: calc(100% - 18px);
+		overflow-x: auto;
+	}
+
+	/* Smooth out vertical alignment of checkbox labels */
+	& input[type="checkbox"] {
+		height: 0.85lh;
+		& + span {
+			display: inline-flex;
+			white-space: pre;
+			& sup { line-height: 0.7lh;	}
+		}
+	}
+	
+	& div.warning {
+		background-color: var(--colour-warning-box);
 	}
 }
 
-/* Assume two columns as the default grid */
-/* Adding more classes each time you need more columns seems jank but it's the neatest way to line up headers with fields */
-#editor > div:not(.group),
-#editor > div.group > div {
-	display: grid;
-	align-items: center;
-	align-content: start;
-	gap: 6px 6px;
-	flex: none;
-}
-#editor div.gridOne { grid-template-columns: repeat(1, auto); }
-#editor div:not([class*="grid"]) { grid-template-columns: repeat(2, auto); }
-#editor div.gridThree { grid-template-columns: repeat(3, auto); }
-#editor div.gridFour { grid-template-columns: repeat(4, auto); }
-#editor div.gridFive { grid-template-columns: repeat(5, auto); }
-#editor div.gridSix { grid-template-columns: repeat(6, auto); }
-
-#editor .colRight {
-	justify-self: end;
-	text-align: right;
-}
-
-/* Establish containing block if needed */
-#editor div:has(> .header + .header) { position: relative; }
-
-#editor > div.group {
-	gap: 0;
-	padding: 0;
-	& > div { padding: 8px; }
-}
-#editor > div:has(.monospace) {
-	/* 2 * (padding: 8px; + border: 1px;) */
-	max-width: calc(100% - 18px);
-	overflow-x: auto;
-}
-
-span.gridSpan {
+.gridSpan {
 	grid-column: 1 / -1;
 	white-space: nowrap;
 }
 
-/* Smooth out vertical alignment of checkbox labels */
-#editor input[type="checkbox"] {
-	& + span {
-		display: inline-flex;
-		padding-top: 2px;
-		white-space: pre;
-	}
+div#dialog {
+	backdrop-filter: blur(10px);
+	background-color: var(--colour-blur-background);
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100lvw;
+	height: 100lvh;
+	z-index: 100;
+	display: grid;
+	align-content: center;
+	justify-content: space-around;
 }
 
 /********* FORM CONTROLS *********/
 input,
 select,
 textarea {
-	color: #DDD;
-	background-color: #222;
-	border: 1px solid #DDD;
+	/* force inherit to break browser form defaults */
+	font-family: inherit;
+	font-size: 1rem;
+
+	color: var(--colour-text);
+	background-color: var(--colour-background);
+	border: 1px solid var(--colour-border);
+	padding-block: 0;
+
+	&:disabled {
+		color: var(--colour-disabled-text);
+		background-color: var(--colour-disabled-background);
+	}
 }
 
-#editor optgroup {
-	padding: 0;
-	color: #222;
-	background-color: #DDD;
-	font-style: normal;
+/* Until appearance: base-select is well supported across all major browsers this will have to do */
+/* Notably many rules for option/optgroup only have effect in lists, not dropdowns */
+select {
+	& option {
+		color: var(--colour-text);
+		background-color: var(--colour-background);
+		padding: 3px;
+		text-align: left;
+	}
+
+	& > optgroup {
+		/* Styling optgroup header with ::before only works in Firefox */
+		/* Replace once appearance: base-select is well supported */
+		&::before {
+			border-radius: 5px;
+			outline: 3px solid var(--colour-background);
+		}
+		color: var(--colour-background);
+		background-color: var(--colour-text);
+		margin: 3px;
+		padding: 0;
+		font-style: normal;
+		font-weight: bold;
+		text-align: center;
+		&.warning {
+			color: var(--colour-text);
+			background-color: var(--colour-warning);
+		}
+	}
 }
 
-button {
+button,
+label#fileInputButton {
+	/* force inherit to break browser form defaults */
+	font-family: inherit;
+	font-size: 1rem;
+
 	padding: 2px 5px;
-	color: #DDD;
-	background-color: #444;
-	border: 1px solid #DDD;
+	color: var(--colour-text);
+	background-color: var(--colour-button);
+	border: 1px solid var(--colour-border);
+
+	user-select: none;
+
+	&:disabled { opacity: 50% }
+
+	&:hover:not(:disabled) {
+ 		filter: brightness(115%);
+		&:active { padding: 3px 4px 1px 6px; }
+	}
+
+	&.selected {
+		color: var(--colour-text-inverse);
+		background-color: var(--colour-button-selected);
+	}
+
+	&.no-file {
+		background-color: var(--colour-button-highlight);
+	}
 }
-button[disabled] { opacity: 50%; }
-button.selected { border: 1px solid #AAA }
 
-input[type="file"] { border: none; }
-select[disabled],
-input[disabled],
-button.selected {
-	color: #222;
-	background-color: #888;
+label#fileInputName {
+	display: inline-block;
+	min-width: 200px;
+	margin-right: 10px
 }
 
-article div .sortValue { width: 25px; }
-article div .smallValue { width: 50px; }
-article div .mediumValue { width: 90px; }
-article div .largeValue { width: 125px; }
-article div .stringValue { width: 175px; }
-article div .hugeValue { width: 250px; }
-article div .fixedString { display: inline-block; }
-article div .dynamic { text-decoration: underline; }
-article div [type="date"],
-article div [type="time"] { width: auto; }
-article div [type="checkbox"] { max-width: 15px; }
+input[type="file"] {
+	opacity: 0;
+	width: 0;
+	height: 0;
+	border: none;
+}
 
-input { padding-right: 0; }
-input:invalid { border: 1px solid red; }
+#saveDir {
+	margin: 0 3px;
+	padding: 0 2px;
+	border: 1px solid var(--colour-border);
+	background-color: var(--colour-background-popup);
+}
+
+article div {
+	& .sortValue { width: 25px; }
+	& .smallValue { width: 50px; }
+	& .mediumValue { width: 90px; }
+	& .largeValue { width: 125px; }
+	& .stringValue { width: 175px; }
+	& .hugeValue { width: 250px; }
+	& .fixedString { display: inline-block; }
+	& .dynamic {
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	& [type="date"],
+	& [type="time"] { width: auto; }
+	& [type="checkbox"] { max-width: 15px; }
+}
+
+input {
+	padding-right: 0;
+	&[type="text"] { padding-right: 2px; }
+}
+input:invalid { border: 1px solid var(--colour-invalid); }
 
 textarea { resize: vertical }
 
 #save.dirty {
-	color: #DDD;
-	background-color: #383;
+	color: var(--colour-text);
+	background-color: var(--colour-button-highlight);
 }
 
 /********* MISCELLANEOUS STYLES *********/
-span.header {
+.header {
+	text-align: center;
+	justify-content: center;
+	background-color: var(--colour-header);
+	padding: 0 3px;
+	font-weight: bold;
+
 	&.gridSpan:has(+ .header) {
 		position: absolute;
 		top: 8px;
 		width: 100%;
 		height: 1lh;
-		background-color: rebeccapurple;
+		background-color: var(--colour-header);
 	}
-	text-align: center;
-	justify-content: center;
-	background-color: rebeccapurple;
-	font-weight: bold;
-	z-index: 1;
 }
-span.subhead {
+.subhead {
+	justify-self: center;
 	text-align: center;
 	font-weight: bold;
 }
 .monospace {
 	white-space: pre;
 	font-family: monospace;
+	font-size: 0.9rem;
+	line-height: 1.1em;
+}
+.bytes {
+	font-family: monospace;
+}
+.code {
+	font-family: monospace;
+	white-space: nowrap;
+	font-size: 0.9rem;
+	line-height: 1.1em;
+	padding: 0 2px;
+	border: 1px solid var(--colour-border);
+	background-color: var(--colour-background-popup);
+}
+.warning {
+	color: var(--colour-text);
+	background-color: var(--colour-warning-box);
 }
 span.right { justify-self: right !important; }
-span.disabled { color: #888; }
-span.warning { color: #B33; }
-span.good { color: #3B3; }
-span.tag { color: #3BB }
+span.disabled { color: var(--colour-disabled-text); }
+span.tag { color: var(--colour-tag); }
+span.highlight { 
+	color: var(--colour-text-inverse);
+	background: var(--colour-tag);
+	box-shadow: 0 0 5px 4px var(--colour-tag);
+}
+span.glow {
+	color: var(--colour-text-inverse);
+	text-shadow:
+		var(--colour-tag)  0px -1px 3px,
+		var(--colour-tag)  1px -1px 3px,
+		var(--colour-tag)  1px  0px 3px,
+		var(--colour-tag)  1px  1px 3px,
+		var(--colour-tag)  0px  1px 3px,
+		var(--colour-tag) -1px  1px 3px,
+		var(--colour-tag) -1px  0px 3px,
+		var(--colour-tag) -1px -1px 3px;
+}
 
+/* May have been used in older frameworks?
 span.button {
 	display: inline-grid;
 	position: relative;
 	white-space: nowrap;
-}
-span.button > div {
-	display: flex;
-	align-items: center;
-	position: absolute;
-	top: 20px;
-	padding: 5px;
-	border: 1px solid #DDD;
-	color: #DDD;
-	background-color: #444;
-	font-weight: normal;
-}
-span.button > div > * {
-	white-space: nowrap;
-	text-align: left !important;
+
+	& > div {
+		display: flex;
+		align-items: center;
+		position: absolute;
+		top: 20px;
+		padding: 5px;
+		border: 1px solid var(--colour-border);
+		color: var(--colour-text);
+		background-color: var(--colour-button);
+		font-weight: normal;
+	}
+
+	& > div > * {
+		white-space: nowrap;
+		text-align: left !important;
+	}
 }
 span.button.right > div { right: 0; }
 span.button.left > div { left: 0; }
+*/
 
-.dynamic.active {
+.dynamic:has(#prompt) {
 	justify-self: start !important;
 	position: relative;
-	& > span {
+	z-index: 2;
+	& input,
+	& button,
+	& select {
+		margin-right: 1px;
+		&:has( + break) { margin-right: 0; }
+	}
+	& span {
 		display: inline-flex;
+	}
+	& > span {
+		flex-wrap: wrap;
 		position: absolute;
-		/* Pretty much impossible to perfectly line up item-editor inputs with the inputs adjacent to underlying label across all browsers/systems */
-		/* This seems to work, at least as long as the underlying label has text in it — but it's very fragile */
-		top: calc((((0px - 1lh)) / 2) + 7px);
+		/*
+		 * Try to line up the input/select/button elements of any inline prompt with the top & bottom of the same elements in the prompt's parent.
+		 * Browsers currently disagree on how to calculate the height of the select element so only top able to be aligned reliably.
+		 */
+		top: -1px;
 		left: 0;
-		padding: 0;
-		color: #DDD;
-		background-color: #555;
-		box-shadow: 0 0 3px 6px #555
+		color: var(--colour-text);
+		background-color: var(--colour-background-popup);
+		box-shadow: 0 0 3px 6px var(--colour-background-popup);
 	}
 	& button {
-		margin-left: 1px;
-		padding: 0;
+		padding: 0 5px;
 		text-align: center;
 		font-weight: bold;
+		/* Disables feedback mid-click but inline prompts typically disappear after performing an action anyway */
+		&:hover:active { padding: 0 5px; }
 	}
-	& .close-button > button {
+	& button.close-button {
 		width: 20px;
-		color: #900;
-		background-color: #222;
 	}
-	& .delete-button > button {
+	& button.delete-button {
 		padding: 0 5px;
-		margin-left: 10px;
-		color: #DDD;
-		background-color: #900;
+		margin-left: 9px;
 	}
+}
+
+button.default-button {
+	outline: 1px solid var(--colour-border);
+}
+button.close-button {
+	color: var(--colour-warning);
+	background-color: var(--colour-background);
+}
+button.add-button {
+	color: var(--colour-text);
+	background-color: var(--colour-inverse-tag);
+}
+button.delete-button {
+	color: var(--colour-text);
+	background-color: var(--colour-warning);
 }
 
 #editor span:has(span.note) { display: inline-flex; }
-span.note { font-weight: normal; }
-span.note:not(.dynamic) { padding-left: 3px; }
-span.note.small { font-size: 0.8rem; }
-span.note.small > * { font-size: 1rem; }
-span.note > span { display: none; }
-span.note:hover { position: relative; }
-span.note:hover > span {
-	display: inline-block;
-	text-align: left;
-	position: absolute;
-	top: 20px;
-	/*min-width: 200px;*/
-	padding: 3px;
-	box-shadow: 0 0 5px 5px black;
-	color: #222;
-	background-color: #DD9;
-	white-space: nowrap;
-	font-size: 0.9rem;
+span.note {	
 	font-weight: normal;
-	z-index: 1000;
+
+	&.small {
+		padding-left: 3px;
+		font-size: 0.8rem;
+	}
+	&.small > * { font-size: 1rem; }
+	& > span.note-text { display: none; }
+	&:hover { position: relative; }
+
+	&:hover > span.note-text {
+		display: inline-block;
+		text-align: left;
+		position: absolute;
+		top: 1lh;
+		left: 0;
+		&.offset { left: calc(100% + 5px); top: 5px; }
+		/*min-width: 200px;*/
+		padding: 0 3px;
+		box-shadow: 0 0 5px 5px var(--colour-background);
+		color: var(--colour-background);
+		background-color: var(--colour-note);
+		white-space: nowrap;
+		font-size: 0.9rem;
+		font-weight: normal;
+		z-index: 1000;
+	}
 }
-/* Has been used in other editors based on this framework — needs re-evaluating when this code is re-integrated into an editor where it was used */
-/*
-span.separator {
-	border-bottom: 1px dotted #DDD;
-	padding-bottom: 5px;
-	margin-bottom: 5px;
-}
-*/
+/* Support manual breaks in flexbox */
+break { flex-basis: 100%; }
 		</style>
 	</head>
 	<body>
 		<header>
-			<span>
-				<label>Choose file: <input type=file id=inputFile autocomplete=off accept=""></label>
-				<button type=button id=save disabled autocomplete=off>Save Changes</button>
-			</span>
-			<span id=log> — Default Save Location: <span id=savedir></span></span>
+			<label for=fileInput id=fileInputButton class=no-file>Select File</label>
+			<label for=fileInput id=fileInputName>No file opened</label>
+			<input type=file id=fileInput autocomplete=off accept="">
+			<button type=button id=save disabled autocomplete=off>Save Changes</button>
+			 — Default Save Location: <span id=savedir></span>
 		</header>
 		<article spellcheck=false>
 			<div id=global>
 			</div>
 			<div id=page>
 				<div id=selector></div>
-				<div id=editor><div>ALWAYS REMEMBER TO BACKUP YOUR SAVES<br>I accept no responsibily for any problems that occur from using this editor</div></div>
+				<div id=editor>
+					<div class="warning info-box">
+						ALWAYS REMEMBER TO BACKUP YOUR SAVES<br>
+						I accept no responsibily for any problems that occur from using this editor.
+					</div><break></break>
+					<div class=info-box>
+						Modern browsers may default to placing all downloads in a fixed location rather than asking where to save.
+						They will also add extra text to the filename if needed to prevent overwriting an existing file.<br><br>
+						After saving, you may need to rename your edited save and move it to the correct location.
+					</div>
+				</div>
 			</div>
 		</article>
 		<script>
 'use strict';
-
 // For Testing - Add '?debug' to the end of the address bar to enable
 const debug = (location.search.match(/debug/)) ? 1 : 0;
 
 // Data Type IDs
-const custom = 1;
-const uint8 = 2;
-const int8 = 3;
-const uint16 = 4;
-const int16 = 5;
-const uint24 = 6;
-const uint32 = 7;
-const int32 = 8;
-const uint64 = 9;
-const int64 = 10;
-const float32 = 11;
-const arrayIndexed8 = 12;
-const arrayIndexed16 = 13;
-const arrayIndexed32 = 14;
-const arrayStringIndexed = 15;
-const checkbox8 = 16;
-const checkbox32 = 17;
-const text = 18;
-const bitmask = 19;
-const debugToString = 20;
+const typeNone = -1
+const typeCustom = 1;
+const typeUint8 = 2;
+const typeInt8 = 3;
+const typeUint16 = 4;
+const typeInt16 = 5;
+const typeUint24 = 6;
+const typeUint32 = 7;
+const typeInt32 = 8;
+const typeUint64 = 9;
+const typeInt64 = 10;
+const typeFloat32 = 11;
+const typeArrayIndexed8 = 12;
+const typeArrayIndexed16 = 13;
+const typeArrayIndexed32 = 14;
+const typeArrayIndexedString = 15;
+const typeCheckbox8 = 16;
+const typeCheckbox32 = 17;
+const typeText = 18;
+const typeBitmask = 19;
+const typeDebugToString = 20;
 
 const callbackAfterLoad = 1;
 const callbackCustomLoad = 2;
@@ -363,18 +600,27 @@ const modSubtract = 2;
 const modMultiply = 3;
 const modDivide = 4;
 
-// Tags for <select> arrays
-const isHeader = 0x1;
-const isDebug = 0x2;
-const isSpoiler = 0x4;
-const isBlankEntry = 0x8;
+// Data organisation tags
+const isHeader      = 0b0000000001;
+const isDebug       = 0b0000000010;
+const isNotDebug    = 0b0000000100;
+const isSpoiler     = 0b0000001000;
+const isBlankEntry  = 0b0000010000;
+const isGroup       = 0b0000100000;
+const isSubGroup    = 0b0001000000;
+const isWarning     = 0b0010000000;
+const isUnavailable = 0b0100000000;
+const isHidden      = 0b1000000000;
 
 // Store references to a few HTML elements
 var header = document.querySelector('header');
-var inputFile = document.querySelector('#inputFile');
+var fileInput = document.querySelector('#fileInput');
+var fileInputButton = document.querySelector('#fileInputButton');
+var fileInputName = document.querySelector('#fileInputName');
 var save = document.querySelector('#save');
-var log = document.querySelector('#log'); // Used to test data validation fails during development
-var savedir = document.querySelector('#savedir');
+var saveAlt = document.querySelector('#saveAlt');
+var saveDir = document.querySelector('#saveDir');
+var fullEditor = document.querySelector('article');
 var global = document.querySelector('#global');
 var selector = document.querySelector('#selector');
 var editor = document.querySelector('#editor');
@@ -384,10 +630,8 @@ var dateTimeSupport = testDateInput();
 
 var selectedPage = 0;
 var pageButtons = [];
-var pageDefault = addPageButton('Default', true);
-defaultPage(pageDefault);
-
-var editorFields;
+var pageDefault = addPageButton('Default');
+defaultPage();
 
 var fileName='';
 
@@ -403,6 +647,8 @@ var encodeUTF8 = new TextEncoder();
 // Constants for little-endian/big-endian while manipulating the DataView
 const LE = true, BE = false;
 var defaultEndianness = LE;
+
+const defaultWrapSize = 20;
 
 // Data
 /*
@@ -424,28 +670,30 @@ var defaultEndianness = LE;
 	As well as secondary offsets from the start of each row to specific pieces of data
 */
 
+// Support Drag&Drag of files
 document.addEventListener('dragenter', handleDrag, false);
 document.addEventListener('dragover', handleDrag, false);
-function handleDrag(e) { e.preventDefault(); }
-
-inputFile.addEventListener('change', loadFile, false);
 document.addEventListener('drop', loadFile, false);
 
-savedir.addEventListener('click', selectTarget, false);
-function selectTarget(e) {
-		let selection = window.getSelection();
-		let range = document.createRange();
-		range.selectNode(e.target)
-		selection.removeAllRanges();
-		selection.addRange(range);
-	}
-save.addEventListener('click', saveFile, false);
+// Loading files via system dialog
+fileInput.addEventListener('change', loadFile, false);
 
+// Save files via system dialog
+save.addEventListener('click', saveFile, false);
+saveAlt.addEventListener('click', saveFile, false);
+
+// Automatically select the text when default directory text clicked
+saveDir.addEventListener('click', selectTarget, false);
+
+// Page changes (not subpage changes)
 global.addEventListener('click', changePage, true); // Capturing
 
 // Capture and save changes to values
-document.querySelector('article').addEventListener('input', valueChanged, true);
-document.querySelector('article').addEventListener('click', fieldActivated, true);
+document.addEventListener('input', valueChanged, true); // Capturing
+document.addEventListener('click', fieldClicked, true); // Capturing
+
+// Currently doesn't do anything visually during drag events in progress
+function handleDrag(e) { e.preventDefault(); }
 
 // Called from a 'change' event on the file input or 'drop' event
 function loadFile(e) {
@@ -453,45 +701,50 @@ function loadFile(e) {
 
 	// Are we getting files from a drop event or <input type="file">
 	// Assumes if multiple files were selected we just want the first one
-	if (e.dataTransfer && e.dataTransfer.files) {
+	if (file = e.dataTransfer?.files?.[0]) {
 		e.preventDefault();
 		e.stopPropagation();
-		file = e.dataTransfer.files[0];
 	}
-	else if (e.target.files) { file = e.target.files[0]; }
+	else { file = e.target?.files?.[0] } 
 
 	if (file) {
 		fileName = file.name;
+		fileInputName.innerHTML = fileName;
 
 		reader = new FileReader();
 		reader.onload = function (e) {
 			// Keep DataView as a global variable because it's the laziest way
 			// Can access the buffer itself from rawData.buffer when needed
 			rawData = new DataView(this.result);
-			parseFile();
+			checkFile();
 		}
 		reader.readAsArrayBuffer(file);
 	}
 }
 
 function parseFile() {
-	setPageButtonsDisabled(true);
-	if (rawData.buffer.byteLength === fileSize) { // By default assume you can check file validity based on size alone
-		setPageButtonsDisabled(false);
-		setFileDirty(false);
-		loadData(); // When supporting multiple languages loadData() might need to be rerun when loading new file
-		createUI();
-	}
-	else { editor.innerHTML = '<div>INCORRECT FILE SIZE — FILE NOT LOADED</div>'; }
+	setPageButtonsDisabled(false);
+	setFileOpen(true);
+	setFileDirty(false);
+	loadData(); // When supporting multiple languages loadData() might need to be rerun when loading new file
+	createUI();
 }
 
-function saveFile() {
-	// File() contructor takes an Interable Object (such as an Array) with any mixture of ArrayBuffer (or similar) objects or strings.
-	let fileURL = URL.createObjectURL(new File([rawData], fileName, { type: "application/octet-stream",}));
+function checkFile() {
+	setPageButtonsDisabled(true);
+	if (rawData.buffer.byteLength === fileSize) { // By default assume you can check file validity based on size alone
+		parseFile();
+	}
+	else { editor.innerHTML = '<div class="warning info-box">INCORRECT FILE SIZE — FILE NOT LOADED</div>'; }
+}
 
-	// Should just be able to set: location = fileURL (otherwise there's little point to being able to set the fileName property in the File constructor)
-	// But WebKit/Blink doesn't use specified file name in this instance so use workaround of creating anchor with the download property
-	let fileAnchor = document.createElement("a");
+function saveFile(e) {
+	// Blob() contructor takes an Interable Object (such as an Array) of ArrayBuffer (or similar) objects.
+	let outputFile = new Blob([output], { type: 'application/octet-stream'})
+
+	let fileURL = URL.createObjectURL(outputFile);
+
+	let fileAnchor = document.createElement('a');
 	fileAnchor.href = fileURL;
 	fileAnchor.download = fileName;
 	fileAnchor.click();
@@ -508,7 +761,7 @@ function saveFile() {
  * Good place to insert any other functions that might be used when loading files
  *************************************************************************************************************************************************************/
 
-function defaultPage(pageId) {
+function defaultPage(pageId = 0) {
 	for (let pageButton of pageButtons) { pageButton.classList.remove('selected'); }
 	selectedPage = pageId;
 	pageButtons[pageId].classList.add('selected');
@@ -518,25 +771,27 @@ function changePage(e) {
 	if (e.target.tagName.match(/button/i) &&
 		!(e.target.disabled)) {
 		pageButtons[selectedPage].classList.remove('selected');
-		selectedPage = Number(e.target.value);
+		selectedPage = +e.target.value;
 		pageButtons[selectedPage].classList.add('selected');
 		createUI();
 	}
 }
 
-function fieldActivated(e) {
-	if (e.target._callback) e.target._callback(callbackClickActivation, e.target);
-}
-
 function setPageButtonsDisabled(state) {
 	let i, button;
 	save.disabled = state;
+	if (saveAlt) saveAlt.disabled = state;
 	for (i = 0; button = pageButtons[i]; i++) button.disabled = state;
 }
 
+function setFileOpen(state) {
+	if (state) fileInputButton.classList.remove('no-file');
+	else fileInputButton.classList.add('no-file');
+}
+
 function setFileDirty(state) {
-	if (state) document.getElementById('save').classList.add('dirty');
-	else document.getElementById('save').classList.remove('dirty');
+	if (state) save.classList.add('dirty');
+	else save.classList.remove('dirty');
 }
 
 function clearGlobals() {
@@ -550,11 +805,11 @@ function clearGlobals() {
  *************************************************************************************************************************************************************/
 function createUI() {
 	editorFields = [];
-	let i, j, selectData, baseElement, baseOffset, scratchValues, wrapCounter, wrapSize, pending;
+	let i, j, selectData, baseElement, baseOffset, workData, flags, wrapCounter, wrapSize, pending;
 
 	// Defaults for wrapping long columns
 	wrapCounter = 0;
-	wrapSize = 25;
+	wrapSize = defaultWrapSize;
 
 	// Reset Editor
 	clearGlobals();
@@ -582,8 +837,8 @@ function updateSubPage(e) {
 	// Keep subPage function between editors, but contents will vary per-game based on specifics in createUI()
 	// Try to avoid rerunning createUI() if possible
 	selector.querySelector('.selected').classList.remove('selected');
-	let selectedSubpage = Number(e.target.value);
-	selector.querySelector('[value="' + selectedSubpage + '"]').classList.add('selected');
+	let selectedSubpage = +e.target.value;
+	selector.querySelector(`[value="${selectedSubpage}"]`).classList.add('selected');
 
 	switch (selectedPage) {
 	case pageDefault:
@@ -593,8 +848,112 @@ function updateSubPage(e) {
 }
 
 /*************************************************************************************************************************************************************
- * GENERAL FUNCTIONS THAT SHOULD BE USABLE AMONG MULTIPLE EDITORS — LEAVE EVEN IF NOT USED IN THIS EDITOR
+ * GENERAL FUNCTIONS THAT SHOULD BE USABLE AMONG MULTIPLE EDITORS
  *************************************************************************************************************************************************************/
+function showDialogPrompt(fragment) {
+	removePrompt();
+
+	let pending = makeDiv(null, null, 'dialog');
+	pending.appendChild(fragment);
+	document.body.appendChild(pending);
+
+	document.addEventListener('keyup', dialogEvent, false);
+	document.addEventListener('click', dialogEvent, true); // Capturing
+}
+
+function showPrompt(parent, fragment) {
+	removePrompt();
+
+	fragment.id = 'prompt';
+	parent.appendChild(fragment);
+
+	document.addEventListener('keyup', promptEvent, false);
+	document.addEventListener('click', promptEvent, true); // Capturing
+}
+
+// Need to be named functions so they can be removed as listeners
+function dialogEvent(e) { checkPromptEvent(e, document.getElementById('dialog')); }
+function promptEvent(e) { checkPromptEvent(e, document.getElementById('prompt')); }
+
+function checkPromptEvent(e, promptNode) {
+	switch (e.type) {
+	case 'keyup':
+		switch (e.key) {
+		case 'Escape':
+			removePrompt(promptNode);
+			break;
+		case 'Enter':
+			let defaultButton = promptNode.querySelector('.default-button');
+			defaultButton?.dispatchEvent(new MouseEvent('click'))
+			break;
+		}
+		break;
+	case 'click':
+		// Capturing event
+		// Ignore if any node below prompt is the true target
+		// querySelectorAll returns an array-like NodeList. Convert to array to use includes()
+		if (!(Array.from(promptNode.querySelectorAll('*')).includes(e.target))) removePrompt(promptNode);
+		break
+	}
+}
+
+function removePrompt(nodeToClose) {
+	// There shouldn't ever be more than one prompt open. So never should need to supply nodeToClose
+	// But can be supplied if easy to derive when calling
+	if (!(nodeToClose instanceof Element)) nodeToClose = document.querySelector('#dialog, #prompt');
+
+	if (nodeToClose) {
+		switch (nodeToClose.id) {
+			case 'dialog': removePromptListeners(dialogEvent); break;
+			case 'prompt': removePromptListeners(promptEvent); break;
+		}
+		if (nodeToClose.id === 'dialog') removeNode(nodeToClose);
+		else                             loadValue(nodeToClose.parentNode);
+	}
+}
+
+function removePromptListeners(eventFunction) {
+	document.removeEventListener('keyup', eventFunction, false);
+	document.removeEventListener('click', eventFunction, true);
+}
+
+function cloneAfter(sourceField, newOffset, newParent = null) {
+	let newField = cloneField(sourceField, newOffset)
+	if (newParent !== null) newParent.appendChild(newField);
+	// nextSibling is null if last element, insertBefore() with null means insert at end
+	// functionally this is insertAfter() 
+	else                    sourceField.parentNode.insertBefore(newField, sourceField.nextSibling);
+	loadValue(newField);
+	return newField;
+}
+
+function cloneField(sourceField, newOffset) {
+	let newField;
+	// Native Javascript cloneNode() does not copy custom attributes so only use a fallback
+	// Will need updating if other field types need cloning in this fashion
+	// Will also need updating if new options added to the make###() functions that need cloning
+	switch (sourceField.tagName) {
+	case 'SELECT':
+		// Does not clone size attribute
+		newField = makeSelect(null, sourceField.className, sourceField.extraData.data.select, newOffset, sourceField.dataType, sourceField._callback, sourceField.extraData); break;
+	case 'SPAN':
+		newField = makeDynamicSpan(null, sourceField.className, null, newOffset, sourceField.dataType, sourceField._callback, sourceField.style, sourceField.extraData); break;
+	case 'DIV':
+		// IDs should be unique, do not clone
+		newField = makeDiv(null, sourceField.className); break;
+	case 'INPUT':
+		switch (sourceField.type) {
+		case 'checkbox':
+			newField = makeCheckbox(null, sourceField.className, newOffset, sourceField.dataType, sourceField._callback, +sourceField.value, sourceField.extraData); break;
+		}
+		break;
+	default:
+		newField = sourceField.cloneNode(true);
+		break;
+	}
+	return newField;
+}
+
 function dataSwap(offsetA, offsetB, size) {
 	let dataA = new Uint8Array(rawData.buffer, offsetA, size);
 	let dataB = new Uint8Array(rawData.buffer, offsetB, size);
@@ -608,101 +967,110 @@ function dataInsert(selectedRow, targetRow, dataOffset, dataRows, rowSize) {
 	let newData = new Uint8Array(dataRows * rowSize);
 	if (selectedRow > targetRow) {
 		// Start until before target row.
-		if (targetRow > 0) newData.set(new Uint8Array(rawData.buffer, dataOffset, rowSize*targetRow))
+		if (targetRow > 0) newData.set(new Uint8Array(rawData.buffer, dataOffset, rowSize * targetRow))
 		// Selected row.
-		newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*selectedRow), rowSize), rowSize*targetRow);
+		newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * selectedRow), rowSize), rowSize * targetRow);
 		// Target until before selected row.
-		newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*targetRow), rowSize*(selectedRow - targetRow)), rowSize*(targetRow+1));
+		newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * targetRow), rowSize * (selectedRow - targetRow)), rowSize * (targetRow+1));
 		// After selected row until end.
-		if (selectedRow != dataRows) newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*(selectedRow+1)), rowSize*(dataRows-(selectedRow+1))), rowSize*(selectedRow+1));
+		if (selectedRow !== dataRows) newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * (selectedRow+1)), rowSize * (dataRows - (selectedRow+1))), rowSize * (selectedRow+1));
 	}
 	else {
 		// Start until before selected row.
-		if (selectedRow > 0) newData.set(new Uint8Array(rawData.buffer, dataOffset, rowSize*selectedRow));
+		if (selectedRow > 0) newData.set(new Uint8Array(rawData.buffer, dataOffset, rowSize * selectedRow));
 		// After selected row until before target row.
-		newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*(selectedRow+1)), rowSize*(targetRow - (selectedRow+1))), rowSize*selectedRow);
+		newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * (selectedRow+1)), rowSize * (targetRow - (selectedRow+1))), rowSize * selectedRow);
 		// Selected row.
-		newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*selectedRow), rowSize), rowSize*(targetRow-1));
+		newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * selectedRow), rowSize), rowSize * (targetRow-1));
 		// Target row until end.
-		if (targetRow != dataRows) newData.set(new Uint8Array(rawData.buffer, dataOffset+(rowSize*targetRow), rowSize*(dataRows-targetRow)), rowSize*targetRow);
+		if (targetRow !== dataRows) newData.set(new Uint8Array(rawData.buffer, dataOffset + (rowSize * targetRow), rowSize * (dataRows - targetRow)), rowSize * targetRow);
 	}
 	new Uint8Array(rawData.buffer, dataOffset, dataRows * rowSize).set(newData);
 }
 
-function removePrompt(e) { e.target.promptElement.parentNode.removeChild(e.target.promptElement); }
+function copyBytes(offset, length, newBytes) {
+	if (typeof newBytes === 'number') newBytes = new Uint8Array(rawData.buffer, newBytes, length);
+	(new Uint8Array(rawData.buffer, offset, length)).map((byte, i, bytes) => bytes[i] = newBytes[i]);
+}
 
-function makeSpan(parentNode, className, innerHTML, extraStyles, extraData) {
+// TODO: For future frameworks makeLabel() to link, in particular, label and checkbox
+function makeSpan(parentNode = null, className = null, innerHTML = null, extraStyles = null, extraData = null) {
 	let result = document.createElement('span');
-	if (className !== undefined) result.className = className;
-	if (innerHTML !== undefined) result.innerHTML = innerHTML;
-	if (extraStyles !== undefined) result.style = extraStyles;
-	if (extraData !== undefined) result.extraData = extraData;
+	if (className !== null) result.className = className;
+	if (innerHTML !== null) result.innerHTML = innerHTML;
+	if (extraStyles !== null) result.style = extraStyles;
+	if (extraData !== null) result.extraData = extraData;
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function makeDynamicSpan(parentNode, className, innerHTML, offset, dataType, callback, extraStyles, extraData) {
+function makeDynamicSpan(parentNode = null, className = null, innerHTML = null, offset, dataType = null, callback = null, extraStyles = null, extraData = null) {
 	let result = makeSpan(null, className, innerHTML, extraStyles, extraData)
 	result.classList.add('dynamic');
 	result.offset = offset;
 	result.dataType = dataType;
 	if (typeof callback === 'function') result._callback = callback;
-	editorFields.push(result);
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-// This always surrounds the button in a <span> as often you want to add additional elements such as a prompt to the button
-function makeButton(parentNode, className, innerHTML, offset, action, promptElement, promptValue, extraData) {
-	let container = document.createDocumentFragment();
-	makeSpan(container, (className !== undefined)?('button ' + className):'button');
+// The below used to be true. Keep in mind when updating older editors to new framework
+// ---This always surrounds the button in a <span> as often you want to add additional elements such as a prompt to the button
+function makeButton(parentNode = null, className = null, innerHTML = null, offset, action = null, extraData = null, disabled = false) {
+	//let container = document.createDocumentFragment();
+	//makeSpan(container, (className !== undefined) ? ('button ' + className) : 'button');
 	let result = document.createElement('button');
-	if (innerHTML !== undefined) result.innerHTML = innerHTML;
-	if (offset !== undefined) result.offset = offset;
+	if (className !== null) result.className = className;
+	if (innerHTML !== null) result.innerHTML = innerHTML;
+	if (offset !== null) result.offset = offset;
 	if (typeof action === 'function') result.addEventListener('click', action, false);
-	if (promptElement !== undefined) result.promptElement = promptElement;
-	if (promptValue !== undefined) result.promptValue = promptValue;
-	if (extraData !== undefined) result.extraData = extraData;
-	container.firstChild.appendChild(result);
-	if (parentNode !== null) parentNode.appendChild(container);
-	return container;
+	if (extraData !== null) result.extraData = extraData;
+	if (disabled === true) result.disabled = true;
+	//container.firstChild.appendChild(result);
+	if (parentNode !== null) parentNode.appendChild(result);
+	return result;
 }
 
-function makeSelect(parentNode, className, selectData, offset, dataType, callback, extraData) {
+function makeSelect(parentNode = null, className = null, selectData, offset, dataType = null, callback = null, extraData = null, disabled = false, size = null) {
 	let result = document.createElement('select');
-	if (className !== undefined) result.className = className;
+	if (className !== null) result.className = className;
 	result.appendChild(selectData.dom.cloneNode(true));
 	result.offset = offset;
 	result.dataType = dataType;
 	result.array = selectData.array;
 	if (typeof callback === 'function') result._callback = callback;
-	if (extraData) result.extraData = extraData;
-	editorFields.push(result);
+	if (extraData !== null) result.extraData = extraData;
+	if (disabled === true) result.disabled = true;
+	if (size !== null) {
+		// For now assume if setting a size you also want to allow multiple selections
+		result.size = size;
+		result.multiple = true;
+	}
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function makeCheckbox(parentNode, className, offset, dataType, callback, value, extraData, disabled, checked) {
+// TODO: For future frameworks. Some way to to label + checkbox to increase click target size.
+// Will need to account for notes and small notes, possibly also support lables for other field types.
+function makeCheckbox(parentNode = null, className = null, offset, dataType = null, callback = null, value = 1, extraData = null, disabled = false, checked = false) {
 	let result = document.createElement('input');
-	if (className !== undefined) result.className = className;
+	if (className !== null) result.className = className;
 	result.type = 'checkbox';
 	result.offset = offset;
 	result.dataType = dataType;
 	if (typeof callback === 'function') result._callback = callback;
-	if (typeof value === 'number') result.value = value;
-	else                           result.value = 1;
-	if (extraData !== undefined) result.extraData = extraData;
+	result.value = value;
+	if (extraData !== null) result.extraData = extraData;
 	if (disabled === true) result.disabled = true;
 	if (checked === true) result.checked = true;
-	editorFields.push(result);
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function makeInput(parentNode, className, type, offset, dataType, callback, limits, modifier, extraData, disabled, decimal) {
+function makeInput(parentNode = null, className = null, type, offset, dataType = null, callback = null, limits = null, modifier = null, extraData = null, disabled = false, decimal = null) {
 	let result = document.createElement('input');
 	result.required = true;
-	if (className !== undefined) result.className = className;
+	if (className !== null) result.className = className;
 	result.type = type;
 	if (type === 'time') result.step = 1;
 	result.offset = offset;
@@ -716,25 +1084,27 @@ function makeInput(parentNode, className, type, offset, dataType, callback, limi
 		else {
 			result.minLength = limits[0];
 			result.maxLength = limits[1];
-			result.pattern = '.{'+limits[0]+','+limits[1]+'}';
+			result.pattern = `.{${limits[0]},${limits[1]}}`;
 		}
+	}
+	else if (limits instanceof RegExp) {
+		result.pattern = limits.source;
 	}
 	if (Array.isArray(modifier)) {
 		result.modifyMode = modifier[0];
 		result.modifier = modifier[1];
 	}
-	if (extraData !== undefined) result.extraData = extraData;
+	if (extraData !== null) result.extraData = extraData;
 	if (disabled === true) result.disabled = true;
-	if (decimal !== undefined) result.step = decimal;
-	editorFields.push(result);
+	if (decimal !== null) result.step = decimal;
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function makeTextarea(parentNode, className, rows, offset, dataType, callback, limits, modifier, extraData, disabled) {
+function makeTextarea(parentNode = null, className = null, rows, offset, dataType = null, callback = null, limits = null, modifier = null, extraData = null, disabled = false) {
 	let result = document.createElement('textarea');
 	result.required = true;
-	if (className !== undefined) result.className = className;
+	if (className !== null) result.className = className;
 	result.rows = rows;
 	result.offset = offset;
 	result.dataType = dataType;
@@ -747,30 +1117,61 @@ function makeTextarea(parentNode, className, rows, offset, dataType, callback, l
 		result.modifyMode = modifier[0];
 		result.modifier = modifier[1];
 	}
-	if (extraData !== undefined) result.extraData = extraData;
+	if (extraData !== null) result.extraData = extraData;
 	if (disabled === true) result.disabled = true;
-	editorFields.push(result);
+	result.spellcheck = false;
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function makeDiv(parentNode, className) {
-	if (parentNode === undefined) parentNode = null;
+function makeDiv(parentNode = null, className = null, id = null) {
 	let result = document.createElement('div');
-	if (className !== undefined) result.className = className;
+	if (className !== null) result.className = className;
+	if (id !== null) result.id = id;
 	if (parentNode !== null) parentNode.appendChild(result);
 	return result;
 }
 
-function addPageButton(text, disabled) {
-	let result = document.createElement('button');
-	result.type = 'button';
-	result.value = pageButtons.length;
-	result.innerText = text;
-	if (disabled) result.disabled = disabled;
-	global.appendChild(result);
-	pageButtons.push(result);
-	return Number(result.value);
+function makeFlexBreak(parentNode = null, className = null, innerHTML = null) {
+	let result = document.createElement('break');
+	if (className !== null) result.className = className;
+	if (innerHTML !== null) result.innerHTML = innerHTML;
+	if (parentNode !== null) parentNode.appendChild(result);
+	return result;
+}
+
+function addNote(target, value) {
+	target = makeSpan(target, 'note small', '[?]');
+	setNote(target, value)
+}
+
+function setNote(target, value, offset = false) {
+	// Remove existing note
+	if (target.classList.contains('note')) {
+		for (let child of target.children) {
+			if (child.classList.contains('note-text')) removeNode(child);
+		}
+		target.classList.remove('note');
+	}
+
+	target.classList.add('note');
+	makeSpan(target, `note-text${offset ? ' offset' : ''}`, value);
+}
+
+function addPageButton(text, debugOnly = false) {
+	if (debug || !debugOnly) {
+		let result = document.createElement('button');
+		result.type = 'button';
+		result.value = pageButtons.length;
+		result.innerText = text;
+		result.disabled = true;
+		global.appendChild(result);
+		pageButtons.push(result);
+		return +result.value;
+	}
+	else {
+		return -1;
+	}
 }
 
 function addSubPageButton(text, value) {
@@ -789,7 +1190,7 @@ function displayDataBlock(start, blocks, selectedBlock) {
 	// Just use a fixed array filled with windows-1252 mappings
 	let encoding = [
 		'.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.','.',
-		' ','!','"','#','$','%','&','\'','(',')','*','+',',','-','.','/','0','1','2','3','4','5','6','7','8','9',':',';','<','=','>','?',
+		' ','!','"','#','$','%','&amp;','\'','(',')','*','+',',','-','.','/','0','1','2','3','4','5','6','7','8','9',':',';','&lt;','=','&gt;','?',
 		'@','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','[','\\',']','^','_',
 		'`','a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','{','|','}','~','.',
 		'€','.','‚','ƒ','„','…','†','‡','ˆ','‰','Š','‹','Œ','.','Ž','.','.','‘','’','“','”','•','–','—','˜','™','š','›','œ','.','ž','Ÿ',
@@ -797,12 +1198,17 @@ function displayDataBlock(start, blocks, selectedBlock) {
 		'À','Á','Â','Ã','Ä','Å','Æ','Ç','È','É','Ê','Ë','Ì','Í','Î','Ï','Ð','Ñ','Ò','Ó','Ô','Õ','Ö','×','Ø','Ù','Ú','Û','Ü','Ý','Þ','ß',
 		'à','á','â','ã','ä','å','æ','ç','è','é','ê','ë','ì','í','î','ï','ð','ñ','ò','ó','ô','õ','ö','÷','ø','ù','ú','û','ü','ý','þ','ÿ'
 	]
-	function createHexRow(start, length, grouping, padding) {
-		let i, outputOffset = '', outputBytes = '', outputText = '';
+	function createHexRow(baseOffset, readOffset, length, grouping, padding = '') {
+		let i, outputBytes = '', outputText = '';
+		let start = baseOffset + readOffset;
 		let bytes = new Uint8Array(rawData.buffer, start, length);
 		let spanOpen = false;
 		let characterCount = 0;
-		outputOffset += '0x' + padString(readOffset.toString(16), '00000').toUpperCase();
+		let fileOffsetPadding = '0'.repeat(toHex(baseOffset + dataBlock[1], '').length)
+		let blockOffsetPadding = '0'.repeat(toHex(dataBlock[1], '').length)
+		let outputFileOffset = `0x${padString(toHex(baseOffset + readOffset, ''), fileOffsetPadding)}`;
+		let outputDataAttributes = `data-base-offset="${baseOffset}" data-read-offset="${readOffset}" data-max-length="${length}" data-grouping="${grouping}" data-padding="${padding}"`
+		let outputBlockOffset = `0x${padString(toHex(readOffset, ''), blockOffsetPadding)}`;
 		for (i = 0; i < length; i++) {
 			if (bytes[i] === 0 && !spanOpen) {
 				outputBytes += '<span style="color: #888;">';
@@ -812,42 +1218,44 @@ function displayDataBlock(start, blocks, selectedBlock) {
 				outputBytes += '</span>';
 				spanOpen = false;
 			}
-			outputBytes += padString(bytes[i].toString(16), '00').toUpperCase();
-			if (((i+1) % grouping == 0) && ((i+1) < length)) {
+			outputBytes += padString(toHex(bytes[i], ''), '00');
+			if (((i+1) % grouping === 0) && ((i+1) < length)) {
 				outputBytes += ' ';
 				characterCount += 3;
-			} else {
+			}
+			else {
 				characterCount += 2;
 			}
 			outputText += encoding[bytes[i]];
 		}
 		// Normalise line end padding
 		if (spanOpen) outputBytes += '</span>';
-		if (padding !== undefined) {
+		if (padding !== '') {
 			outputBytes += ''.padEnd(((2 * padding) + ((padding / grouping)) - characterCount) - 1, ' ');
 		}
-		return outputOffset + '  ' + outputBytes + '  ' + outputText + '<br>';
+		return `<span><span class="debugRow" ${outputDataAttributes}>${outputFileOffset}</span>  ${outputBlockOffset}  ${outputBytes}  ${outputText}<br></span>`;
 	}
 
 	function outputSection(sectionWrapLength, sectionLength, grouping) {
 		while ((sizeRemaining >= sectionWrapLength) && (sectionLength >= sectionWrapLength)) {
-			makeSpan(pending, 'monospace', createHexRow(baseOffset + readOffset, sectionWrapLength, grouping));
+			pendingText += createHexRow(baseOffset, readOffset, sectionWrapLength, grouping);
 			readOffset += sectionWrapLength;
 			sizeRemaining -= sectionWrapLength;
 			sectionLength -= sectionWrapLength;
 		}
 		// loop exited because remaining sectionLength is less than will occupy a full sectionWrapLength
 		if ((sectionLength > 0)) {
-			makeSpan(pending, 'monospace', createHexRow(baseOffset + readOffset, sectionLength, grouping, sectionWrapLength));
+			pendingText += createHexRow(baseOffset, readOffset, sectionLength, grouping, sectionWrapLength);
 			readOffset += sectionLength;
 			sizeRemaining -= sectionLength;
 		}
 	}
-	let i, defaultWrapLength, baseOffset, readOffset, dataBlock, sizeRemaining, pending;
+	let i, defaultWrapLength, baseOffset, readOffset, dataBlock, sizeRemaining, pendingText, pending, baseElement;
 
 	baseOffset = start;
 	readOffset = 0;
 	defaultWrapLength = 0x20;
+	// Sum block lengths to get start point
 	for (i = 0; i < blocks.length; i++) {
 		if (i < selectedBlock) baseOffset += blocks[i][1]
 	}
@@ -856,29 +1264,76 @@ function displayDataBlock(start, blocks, selectedBlock) {
 	sizeRemaining = dataBlock[1];
 
 	pending = makeDiv(null, 'gridOne tight-spacing');
-	makeSpan(pending, '', 'Name: ' + dataBlock[0]);
-	makeSpan(pending, '', 'Base Offset: 0x' + baseOffset.toString(16).toUpperCase());
-	makeSpan(pending, '', 'Size: 0x' + dataBlock[1].toString(16).toUpperCase());
-	for (let value of dataBlock[2]) {
-		makeSpan(pending, '', value)
+	pending.addEventListener('click', showByteEditor, true);
+	let blockInfo = `Block Name: ${dataBlock[0]}<br>Block Number: ${selectedDataBlock}<br>Base Offset: ${toHex(baseOffset)}<br>Size: ${toHex(dataBlock[1])}`
+	if (dataBlock[2] !== undefined) {
+		for (let value of dataBlock[2]) blockInfo += `<br>${value}`
 	}
+	makeSpan(pending, 'code', blockInfo);
 
-/*****************************************************************************
- * The data block formatting section is messily designed but works well enough
- * for its intended debugging & experimenting purposes
- * Each array entry is either a single value array containing a string indicating a header
- * Or an array of three values: [bytes to display in a line, total length, byte grouping]
- *****************************************************************************/
+	/*****************************************************************************
+	* The data block formatting section is messily designed but works well enough
+	* for its intended debugging & experimenting purposes
+	* Each array entry is either a single value array containing a string indicating a header
+	* Or an array of three values: [bytes to display in a line, total length, byte grouping]
+	*****************************************************************************/
+	pendingText = '';
 	if (dataBlock[3] !== undefined) {
 		for (i = 0; i < dataBlock[3].length; i++) {
-			if (typeof dataBlock[3][i][0] === 'string') makeSpan(pending, 'monospace', '————————————————————' + dataBlock[3][i][0] + '————————————————————<br>');
+			if (typeof dataBlock[3][i][0] === 'string') {
+				if (dataBlock[3][i][1] === 1)      pendingText += `————————————————————${dataBlock[3][i][0]}<br>`;
+				else if (dataBlock[3][i][1] === 2) pendingText += `<br>————————————————————${dataBlock[3][i][0]}————————————————————<br>`;
+				else                               pendingText += `————————————————————${dataBlock[3][i][0]}————————————————————<br>`;
+			}
 			else outputSection(dataBlock[3][i][0], dataBlock[3][i][1], dataBlock[3][i][2]);
 		}
 	}
 	if (sizeRemaining > 0) {
-		outputSection(defaultWrapLength, sizeRemaining, 1)
+		outputSection(defaultWrapLength, sizeRemaining, 4)
 	}
+	baseElement = makeSpan(pending, 'monospace', pendingText);
 	editor.appendChild(pending);
+
+	function showByteEditor(e) {
+		if (e.target.className === 'debugRow') {
+
+			let offset = +e.target.dataset.baseOffset + +e.target.dataset.readOffset;
+			let maxLength = +e.target.dataset.maxLength;
+			let pending = makeDiv(null, 'gridOne');
+			makeInput(pending, 'bytes', 'text', offset, typeCustom, editBytes, new RegExp(`([0-9A-Fa-f]{2}\\x20*){${maxLength}}`), null, e.target.dataset)
+			// Allocate max 3 characters per byte, two digits + one space
+			// No space after final byte
+			pending.lastChild.style.cssText = `width: ${(maxLength * 3) - 1}ch;`;
+			makeSpan(pending, 'monospace');
+			makeButton(pending, null, 'Close', 0, removePrompt)
+			showDialogPrompt(pending);
+			loadAllValues([pending.firstChild]);
+		}
+	}
+
+	function editBytes(state, target) {
+		switch (state) {
+		case callbackCustomLoad:
+			let bytes = new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength);
+			target.value = joinAsHex(bytes, ' ', '', '00');
+			target.nextSibling.innerText = Array.from(bytes).map((byte) => encoding[byte]).join('');;
+			break;
+		case callbackCustomSave:
+			copyBytes(target.offset, target.extraData.maxLength, splitAsHex(target.value));
+
+			target.nextSibling.innerText = Array.from(splitAsHex(target.value)).map((byte) => encoding[byte]).join('');;
+			// Update row behind prompt
+			let debugRow = document.querySelector(`span.debugRow[data-base-offset="${target.extraData.baseOffset}"][data-read-offset="${target.extraData.readOffset}"]`);
+			debugRow.parentNode.outerHTML = createHexRow(
+				+debugRow.dataset.baseOffset,
+				+debugRow.dataset.readOffset,
+				+debugRow.dataset.maxLength,
+				+debugRow.dataset.grouping,
+				+debugRow.dataset.padding
+			);
+			break;
+		}
+	}
 }
 
 function testDateInput() {
@@ -892,96 +1347,115 @@ function testDateInput() {
 	else { return false; }
 }
 
-function loadAllValues() {
-	for (let field of editorFields) loadValue(field);
+function loadAllValues(fields = null) {
+	if (fields === null) fields = Array.from(fullEditor.querySelectorAll('input, select, span.dynamic, textarea'));
+	for (let field of fields) loadValue(field);
 }
 
 function loadValue(target) {
 	let rawValue;
 	switch (target.dataType) {
-	case custom:
+	case typeCustom:
 		target._callback(callbackCustomLoad, target); break;
-	case uint8:
+	case typeUint8:
 		target.value = rawData.getUint8(target.offset); break;
-	case int8:
+	case typeInt8:
 		target.value = rawData.getInt8(target.offset); break;
-	case uint16:
+	case typeUint16:
 		target.value = rawData.getUint16(target.offset, defaultEndianness); break;
-	case int16:
+	case typeInt16:
 		target.value = rawData.getInt16(target.offset, defaultEndianness); break;
-	case uint32:
+	case typeUint32:
 		target.value = rawData.getUint32(target.offset, defaultEndianness); break;
-	case int32:
+	case typeInt32:
 		target.value = rawData.getInt32(target.offset, defaultEndianness); break;
-	case uint64:
+	case typeUint64:
 		target.value = rawData.getBigUint64(target.offset, defaultEndianness); break;
-	case int64:
+	case typeInt64:
 		target.value = rawData.getBigInt64(target.offset, defaultEndianness); break;
-	case float32:
+	case typeFloat32:
 		target.value = rawData.getFloat32(target.offset, defaultEndianness).toFixed(1); break;
-	case arrayIndexed8:
-		target.selectedIndex = target.array[rawData.getUint8(target.offset)]; break;
-	case arrayIndexed16:
-		target.selectedIndex = target.array[rawData.getUint16(target.offset, defaultEndianness)]; break;
-	case arrayIndexed32:
-		target.selectedIndex = target.array[rawData.getUint32(target.offset, defaultEndianness)]; break;
-	case arrayStringIndexed:
-		rawValue = new Uint8Array(rawData.buffer, target.offset, target.extraData[0])
-		target.selectedIndex = target.extraData[1].id.get(decodeUTF8.decode(rawValue).split('\u0000')[0]);
+	case typeArrayIndexed8:
+		loadIndexedValue(target, target.array[rawData.getUint8(target.offset)]);
 		break;
-	case checkbox8:
+	case typeArrayIndexed16:
+		loadIndexedValue(target, target.array[rawData.getUint16(target.offset, defaultEndianness)]);
+		break;
+	case typeArrayIndexed32:
+		loadIndexedValue(target, target.array[rawData.getUint32(target.offset, defaultEndianness)]);
+		break;
+	case typeArrayIndexedString:
+		rawValue = new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength)
+		loadIndexedValue(target, target.extraData.data.id.get(decodeUTF8.decode(rawValue).split('\u0000')[0]));
+		break;
+	case typeCheckbox8:
 		rawValue = rawData.getUint8(target.offset);
-		if (rawValue == target.value) target.checked = true;
-		else                          target.checked = false;
+		if (rawValue === target.value) target.checked = true;
+		else                           target.checked = false;
 		break;
-	case text:
-		rawValue = new Uint8Array(rawData.buffer, target.offset, target.extraData[0]);
+	case typeText:
+		rawValue = new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength);
 		target.value = decodeUTF8.decode(rawValue).split('\u0000')[0];
 		break;
-	case bitmask:
-		rawValue = rawData.getUint8(target.offset + Math.floor(target.value/8))
-		if ((rawValue & (2**(target.value%8))) == (2**(target.value%8))) target.checked = true;
-		else                                                             target.checked = false;
+	case typeBitmask:
+		rawValue = rawData.getUint8(bitmaskByteOffset(target.offset, target.value, target.extraData?.bitCount ?? 8));
+
+		if ((rawValue & (2 ** (target.value % 8))) === (2 ** (target.value % 8))) target.checked = true;
+		else                                                                      target.checked = false;
 		break;
-	case debugToString:
+	case typeDebugToString:
 		rawValue = Array.from(new Uint8Array(rawData.buffer, target.offset, target.extraData));
-		for (let i = 0; i < rawValue.length; i++) rawValue[i] = padString(rawValue[i].toString(16), '00').toUpperCase();
+		for (let i = 0; i < rawValue.length; i++) rawValue[i] = padString(toHex(rawValue[i], ''), '00');
 		target.innerText = rawValue.join(' ');
 		break;
 	}
 	// Does not currently support 64 bit values due to having to use BigInt
 	if (target.modifyMode) {
 		switch (target.modifyMode) {
-			case modAdd: target.value = target.value + target.modifier; break;
-			case modSubtract: target.value = target.value - target.modifier; break;
-			case modMultiply: target.value = target.value * target.modifier; break;
-			case modDivide: target.value = target.value / target.modifier; break;
+			case modAdd: target.value = +target.value + target.modifier; break;
+			case modSubtract: target.value = +target.value - target.modifier; break;
+			case modMultiply: target.value = +target.value * target.modifier; break;
+			case modDivide: target.value = +target.value / target.modifier; break;
 		}
 	}
-	if ((target._callback) && (target.dataType != custom)) target._callback(callbackAfterLoad, target);
+	target._callback?.(callbackAfterLoad, target);
+	
+
+	function loadIndexedValue(target, value) {
+		switch (target.tagName) {
+			case 'SELECT': target.selectedIndex = value; break;
+			case 'SPAN': target.innerHTML = `${debug ? target.extraData.data.name[value][1] : ''}: ${target.extraData.data.name[value][0]}`; break;
+		}
+	}
 }
 
+function fieldClicked(e) { e.target._callback?.(callbackClickActivation, e.target); }
 function valueChanged(e) { saveValue(e.target); }
 
 function saveValue(target) {
 	let rawValue;
-	// Load existing value if newly entered value invalid
 	if (target.checkValidity()) {
-		setFileDirty(true);
 		// Empty strings are not considered invalid
-		// Check for .value too.
-		if ((target.offset !== undefined) && (target.dataType !== undefined) && (!target.required || target.value)) {
-			if ((target._callback) && (target.dataType != custom)) target._callback(callbackBeforeSave, target);
+		// Check for .value too
+		if (
+			(target.dataType !== null) &&
+			(target.dataType !== undefined) &&
+			(target.dataType !== typeNone) &&
+			(!target.disabled) &&
+			(!target.required || target.value)
+		) {
+			target._callback?.(callbackBeforeSave, target);
+			setFileDirty(true);
 
 			// Does not currently support 64 bit values due to having to use BigInt
 			// Value is reloaded from element in switch below in those cases
 			if (target.modifyMode) {
 				switch (target.modifyMode) {
 					// Constants refer to loading, reverse action when saving
-					case modAdd: rawValue = target.value - target.modifier; break;
-					case modSubtract: rawValue = target.value + target.modifier; break;
-					case modMultiply: rawValue = target.value / target.modifier; break;
-					case modDivide: rawValue = target.value * target.modifier; break;
+					case modAdd: rawValue = +target.value - target.modifier; break;
+					case modSubtract: rawValue = +target.value + target.modifier; break;
+					case modMultiply: rawValue = +target.value / target.modifier; break;
+					case modDivide: rawValue = +target.value * target.modifier; break;
 				}
 			}
 			else {
@@ -989,87 +1463,74 @@ function saveValue(target) {
 			}
 
 			switch (target.dataType) {
-			case custom:
+			case typeCustom:
 				target._callback(callbackCustomSave, target); break;
-			case uint8:
+			case typeUint8:
 				rawData.setUint8(target.offset, rawValue); break;
-			case int8:
+			case typeInt8:
 				rawData.setInt8(target.offset, rawValue); break;
-			case uint16:
+			case typeUint16:
 				rawData.setUint16(target.offset, rawValue, defaultEndianness); break;
-			case int16:
+			case typeInt16:
 				rawData.setInt16(target.offset, rawValue, defaultEndianness); break;
-			case uint32:
+			case typeUint32:
 				rawData.setUint32(target.offset, rawValue, defaultEndianness); break;
-			case int32:
+			case typeInt32:
 				rawData.setInt32(target.offset, rawValue, defaultEndianness); break;
-			case uint64:
+			case typeUint64:
 				rawValue = BigInt(target.value);
 				rawData.setBigUint64(target.offset, rawValue, defaultEndianness);
 				break;
-			case int64:
+			case typeInt64:
 				rawValue = BigInt(target.value);
 				rawData.setBigInt64(target.offset, rawValue, defaultEndianness);
 				break;
-			case float32:
+			case typeFloat32:
 				rawData.setFloat32(target.offset, rawValue, defaultEndianness); break;
-			case arrayIndexed8:
-				rawData.setUint8(target.offset, Number(rawValue)); break;
-			case arrayIndexed16:
-				rawData.setUint16(target.offset, Number(rawValue), defaultEndianness); break;
-			case arrayIndexed32:
-				rawData.setUint32(target.offset, Number(rawValue), defaultEndianness); break;
-			case arrayStringIndexed:
-				if (typeof target.extraData[2] === 'string') encodeUTF8.encodeInto(padString(rawValue, target.extraData[2], true), new Uint8Array(rawData.buffer, target.offset, target.extraData[0]));
-				else                                         encodeUTF8.encodeInto(rawValue + '\u0000', new Uint8Array(rawData.buffer, target.offset, target.extraData[0]));
+			case typeArrayIndexed8:
+				rawData.setUint8(target.offset, rawValue); break;
+			case typeArrayIndexed16:
+				rawData.setUint16(target.offset, rawValue, defaultEndianness); break;
+			case typeArrayIndexed32:
+				rawData.setUint32(target.offset, rawValue, defaultEndianness); break;
+			case typeArrayIndexedString:
+				if (typeof target.extraData.padding === 'string') encodeUTF8.encodeInto(padString(rawValue, target.extraData.padding, true), new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength));
+				else                                              encodeUTF8.encodeInto(rawValue + '\u0000', new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength));
 				break;
-			case checkbox8:
+			case typeCheckbox8:
 				if (target.checked) rawData.setUint8(target.offset, target.value);
 				else                rawData.setUint8(target.offset, 0);
 				break;
-			case text:
-				if (typeof target.extraData[1] === 'string') encodeUTF8.encodeInto(padString(rawValue, target.extraData[1], true), new Uint8Array(rawData.buffer, target.offset, target.extraData[0]));
-				else                                         encodeUTF8.encodeInto(rawValue + '\u0000', new Uint8Array(rawData.buffer, target.offset, target.extraData[0]));
+			case typeText:
+				if (typeof target.extraData.padding === 'string') encodeUTF8.encodeInto(padString(rawValue, target.extraData.padding, true), new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength));
+				else                                              encodeUTF8.encodeInto(rawValue + '\u0000', new Uint8Array(rawData.buffer, target.offset, target.extraData.maxLength));
 				break;
-			case bitmask:
+			case typeBitmask:
+				let offset = bitmaskByteOffset(target.offset, target.value, target.extraData?.bitCount ?? 8);
 				// Set up mask
-				rawValue = 0xFF - (2**(target.value%8));
+				rawValue = 0xFF - (2 ** (target.value % 8));
 				// Passthrough all bits except the one we're changing
-				rawValue = rawData.getUint8(target.offset + Math.floor(target.value/8)) & rawValue;
-				if (target.checked) rawValue += (2**(target.value%8))
-				rawData.setUint8(target.offset + Math.floor(target.value/8), rawValue);
+				rawValue = rawData.getUint8(offset) & rawValue;
+				if (target.checked) rawValue += (2 ** (target.value % 8))
+				rawData.setUint8(offset, rawValue);
 				break;
 			}
 		}
-		if ((target._callback) && (target.dataType != custom)) target._callback(callbackAfterSave, target);
+		target._callback?.(callbackAfterSave, target);
 	}
 }
 
-function debugString(byteArray, grouping, spacer) {
-	let i, output = '';
-	if ((spacer === null) || (spacer === undefined)) spacer = '';
-	for (i = 0; i < byteArray.length; i++) {
-		output += padString(byteArray[i].toString(16), '00').toUpperCase() + spacer;
-		if ((i+1) % grouping == 0) output += ' '
-	}
-	return output.trimEnd();
-}
-
-// Warnings array flags selected bytes red — use for testing unconfirmed bytes
-function debugStringBuffer(start, length, spacer, warnings, toString) {
-	if (warnings === undefined) warnings = [];
-	let i, output = '';
-	let bytes = new Uint8Array(rawData.buffer, start, length);
-	if ((spacer === null) || (spacer === undefined)) spacer = '';
-	for (i = 0; i < length; i++) {
-		if ((warnings[i] === 1) && bytes[i]) output += '<span class=warning>';
-		else if (warnings[i] === 0)          output += '<span class=good>';
-		output += padString(bytes[i].toString(16), '00').toUpperCase() + spacer;
-		if (((warnings[i] === 1) && bytes[i]) || warnings[i] === 0) output += '</span>'
-		if ((i+1) % 4 == 0) output += ' '
-	}
-	if (toString) output = decodeUTF8.decode(bytes) + ' (' + output.trimEnd() + ')';
-	return output.trimEnd()
+function bitmaskByteOffset(baseOffset, value, bitCount = 8) {
+	// Work out which byte we're reading
+	// value specifies bit, starting at the least significant bit of the group of bytes passed
+	// 
+	// Default behavior is to start at byte baseOffset for bits 0 - 7 then advance one byte and repeat
+	//
+	// If bitCount is passed instead treat multiple bytes starting as baseOffset as a big-endian
+	// value large enough accomodate all bits.
+	// If value too large for bitCount advance the offset as needed and use the next group of bitCount bytes
+	let workData = Math.floor(value / bitCount) * bitCount
+	return baseOffset + (workData / 8) + Math.ceil(((bitCount - (value - workData)) / 8) - 1);
 }
 
 function buildSelectData(data) {
@@ -1081,49 +1542,58 @@ function buildSelectData(data) {
 
 	j = 0;
 	for (i = 0; entry = data[i]; i++) {
-		if ((entry[2] & isHeader) > 0) {
-			element = document.createElement('optgroup');
-			element.label = entry[0];
-			output.dom.appendChild(element);
-		}
-		else if (debug || ((entry[2] & isDebug) === 0)) {
-			element = document.createElement('option');
-			if (typeof entry[1] === 'number') {
-				element.innerHTML = ((debug)?padString(Number(entry[1]).toString(16).toUpperCase(),'00') + ': ':'') + entry[0] + ((typeof entry[2] === 'string')?' [' + entry[2] + ']':'');
-			} else {
-				element.innerHTML = ((debug)?entry[1] + ': ':'') + entry[0] + ((typeof entry[2] === 'string')?' [' + entry[2] + ']':'');
+		if (debug || ((entry[2] & isDebug) === 0)) {
+			if ((entry[2] & isHeader) === isHeader) {
+				element = document.createElement('optgroup');
+				if ((entry[2] & isWarning) === isWarning) element.classList.add('warning');
+				element.label = entry[0];
+				output.dom.appendChild(element);
 			}
-			element.value = entry[1];
-			if (entry[2]) element.setAttribute('data-extra-data', entry[2]);
-			if (output.dom.lastChild &&
-				output.dom.lastChild.tagName.match(/optgroup/i)) output.dom.lastChild.appendChild(element);
-			else                                                 output.dom.appendChild(element);
-			output.array[entry[1]] = j;
-			j++;
+			else {
+				element = document.createElement('option');
+				if (typeof entry[1] === 'number') {
+					element.innerHTML = (debug ? padString(toHex(+entry[1], ''),'00') + ': ' : '') + entry[0] + ((typeof entry[3] === 'string') ? ' [' + entry[3] + ']' : '');
+				}
+				else {
+					element.innerHTML = (debug && (entry[1].length > 0) ? entry[1] + ': ' : '') + entry[0] + ((typeof entry[3] === 'string') ? ' [' + entry[3] + ']' : '');
+				}
+				element.value = entry[1];
+				if (entry[2]) element.setAttribute('data-extra-data', entry[2]);
+				if (output.dom.lastChild?.tagName.match(/optgroup/i)) output.dom.lastChild.appendChild(element);
+				else                                                  output.dom.appendChild(element);
+				output.array[entry[1]] = j;
+				j++;
+			}
 		}
 	}
 	return output;
 }
 
-function prepareStringIndexedArray(stringArray, sourceData) {
+function prepareStringIndexedArray(sourceData) {
 	let indexCount = 0;
-	stringArray.select = buildSelectData(sourceData);
-	stringArray.id = new Map();
-	stringArray.name = []
+	let output = {};
+	output.select = buildSelectData(sourceData);
+	output.id = new Map();
+	output.name = [];
+	output.sourceData = sourceData;
 	for (let entry of sourceData) {
 		if ((entry[2] & isHeader) === 0) { // Exclude header entries;
-			stringArray.id.set(entry[1], indexCount)
-			stringArray.name.push(entry)
+			output.id.set(entry[1], indexCount)
+			output.name.push(entry)
 			indexCount++;
 		}
 	}
+	return output;
 }
 
 function loadData() {
-
 	// This can be a good place to insert defaultPage() and sub page overrides while testing
 }
 
+// Just to make things more readable elsewhere
+function removeNode(target) {
+	target.parentNode.removeChild(target);
+}
 // Pad a number as a string by adding characters then slicing from the left
 // Will not crop a number that is already longer than the padding length
 function padNumber(number, padString) {
@@ -1139,12 +1609,54 @@ function padNumber(number, padString) {
 }
 // Same but for strings so does not even consider numerical properties
 function padString(text, padString, padRight) {
-	if (padRight) return (text + padString).slice(0, (padString.length-1))
-	else          return (padString + text).slice((padString.length * -1))
+	let padded;
+	text = text.toString();
+	if (padRight) padded = (text + padString).slice(0, padString.length)
+	else          padded = (padString + text).slice((padString.length * -1))
+	return (padded.length > text.length) ? padded : text;
 }
 // If you want to sort an array of numbers
 function compareNumbers(a, b) {
   return a - b;
+}
+// Tired of writing this out so many times in debugging
+function toHex(number, prefix = '0x') {
+	return `${prefix}${number.toString(16).toUpperCase()}`;
+}
+// Join an array of bytes as hex representations
+function joinAsHex(bytes, separator = ',', prefix = '0x', padding = '') {
+	let output = ''
+	for (let byte of bytes) {
+		output += prefix + padString(toHex(+byte,''), padding) + separator;
+	}
+	return output.replace(new RegExp(separator + '$', ''), '');
+}
+// Split a string representation of bytes into an array of bytes
+function splitAsHex(string) {
+	// strip any non valid characters
+	// split into comma-separated groups of two characters
+	string = string
+		.replace(/[^0-9A-Fa-f]/g, '')
+		.replace(/([0-9A-Fa-f]{2}(?!$))/g, '$1,');
+		
+	let byteStrings = string.split(',');
+	let bytes = [];
+	byteStrings.map((byte) => bytes.push(+(`0x${byte}`)));
+	return bytes;
+}
+// Selects all the text within a target
+// Use as event handler
+function selectTarget(e) {
+	if (e.target.tagName === 'INPUT') {
+		e.target.setSelectionRange(0, e.target.value.length);
+	}
+	else {
+		let selection = window.getSelection();
+		let range = document.createRange();
+		range.selectNode(e.target)
+		selection.removeAllRanges();
+		selection.addRange(range);
+	}
 }
 		</script>
 	</body>
